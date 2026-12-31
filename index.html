@@ -1,57 +1,569 @@
-<!-- BANNER DE DATOS REALES DESDE SALUD (APPLE HEALTH / ATAJOS) -->
-<div id="health-bridge" style="
-  position: fixed;
-  bottom: 16px;
-  left: 16px;
-  right: 16px;
-  background: #141821;
-  color: #f8fafc;
-  border: 1px solid #22c55e;
-  border-radius: 16px;
-  padding: 14px;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-  z-index: 9999;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-  display: none;
-">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-    <strong style="color:#22c55e; font-size:14px;">Datos de Salud recibidos</strong>
-    <button onclick="document.getElementById('health-bridge').style.display='none'" style="
-      background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer;
-    ">✕</button>
-  </div>
-  <div id="health-bridge-text" style="font-size:13px; line-height:1.4;"></div>
-</div>
-
-<script>
-  (function () {
-    const params = new URLSearchParams(window.location.search);
-    const fc = params.get('fc');       // Frecuencia cardíaca en reposo
-    const peso = params.get('peso');   // Peso (kg)
-    const sueno = params.get('sueno'); // Horas de sueño
-
-    if (!fc && !peso && !sueno) return;
-
-    const lines = [];
-    if (fc) lines.push(`FC en reposo: <b>${fc} bpm</b>`);
-    if (peso) lines.push(`Peso: <b>${peso} kg</b>`);
-    if (sueno) lines.push(`Sueño: <b>${sueno} h</b>`);
-
-    let recomendacion = "Rutina sugerida: ";
-    const fcNum = Number(fc);
-    const suenoNum = Number(sueno);
-
-    if ((fcNum && fcNum >= 75) || (suenoNum && suenoNum < 6)) {
-      recomendacion += "Día ligero (cardio suave, movilidad o menos series).";
-    } else if ((fcNum && fcNum <= 60) && (!suenoNum || suenoNum >= 7)) {
-      recomendacion += "Día fuerte (puedes subir peso e intensidad).";
-    } else {
-      recomendacion += "Día normal (mantén tu rutina planeada).";
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PulseFit AI</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #141923;
+      --card-2: #1b2230;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --accent: #38bdf8;
+      --border: #242d3d;
     }
 
-    const box = document.getElementById('health-bridge');
-    const text = document.getElementById('health-bridge-text');
-    text.innerHTML = lines.join(' &bull; ') + `<br><span style="color:#cbd5e1;">${recomendacion}</span>`;
-    box.style.display = 'block';
-  })();
-</script>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 90px;
+    }
+
+    .app {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .brand span {
+      color: var(--green);
+    }
+
+    .badge {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .input-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .btn {
+      width: 100%;
+      background: var(--green);
+      color: #05130a;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .device-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .device-row:last-child {
+      border-bottom: none;
+    }
+
+    .device-info strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    .toggle {
+      position: relative;
+      width: 48px;
+      height: 28px;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #334155;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .toggle input:checked + .slider {
+      background: var(--green);
+    }
+
+    .toggle input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .stat-box .val {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+
+    .stat-box .lbl {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .workout-item {
+      background: var(--card-2);
+      border-left: 4px solid var(--green);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .workout-item strong {
+      display: block;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .workout-item span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    .nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(20, 25, 35, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 18px;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    .nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav button.active {
+      color: var(--green);
+    }
+
+    /* Banner de datos reales de Apple Health / Atajos */
+    #health-bridge {
+      position: fixed;
+      bottom: 78px;
+      left: 14px;
+      right: 14px;
+      max-width: 412px;
+      margin: 0 auto;
+      background: #101722;
+      color: #f8fafc;
+      border: 1px solid var(--green);
+      border-radius: 16px;
+      padding: 14px;
+      z-index: 9999;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.55);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">PulseFit <span>AI</span></div>
+      <div class="badge" id="statusBadge">Simulador</div>
+    </header>
+
+    <!-- PANTALLA 1: ENTRENAR -->
+    <section id="tab-entrenar" class="tab-view active">
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="val" id="statRecovery">78%</div>
+          <div class="lbl">Recovery</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="statFC">58</div>
+          <div class="lbl">FC reposo</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" id="statPeso">75.0</div>
+          <div class="lbl">Peso (kg)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Ajustar recuperación (WHOOP)</h2>
+        <p class="muted" style="margin-bottom:10px;">
+          Mueve la barra para probar cómo cambia tu rutina, o manda tus datos reales desde el Atajo de iPhone.
+        </p>
+        <input type="range" id="recoverySlider" min="15" max="100" value="78" />
+        <div id="recoveryLabel" style="margin-top:8px; font-weight:700; font-size:14px; color:var(--green);">
+          Verde (78%) — Día óptimo para entrenar fuerte
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="routineTitle">Rutina recomendada de hoy</h2>
+        <div id="workoutList"></div>
+      </div>
+    </section>
+
+    <!-- PANTALLA 2: CONECTAR -->
+    <section id="tab-conectar" class="tab-view">
+      <div class="card">
+        <h2>Dispositivos y apps</h2>
+        <div class="device-row">
+          <div class="device-info">
+            <strong>WHOOP</strong>
+            <span class="muted" id="whoopStatus">Vía Apple Health / Atajos</span>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggleWhoop" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="device-row">
+          <div class="device-info">
+            <strong>InBody</strong>
+            <span class="muted" id="inbodyStatus">Peso y composición corporal</span>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggleInbody" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Meter datos manuales (InBody / Salud)</h2>
+        <div class="input-group">
+          <label>Frecuencia cardíaca en reposo (bpm)</label>
+          <input type="number" id="inputFC" placeholder="Ej. 58" />
+        </div>
+        <div class="input-group">
+          <label>Peso actual (kg)</label>
+          <input type="number" step="0.1" id="inputPeso" placeholder="Ej. 75.5" />
+        </div>
+        <div class="input-group">
+          <label>Horas de sueño</label>
+          <input type="number" step="0.1" id="inputSueno" placeholder="Ej. 7.5" />
+        </div>
+        <button class="btn" id="btnGuardarDatos">Actualizar rutina</button>
+      </div>
+    </section>
+
+    <!-- PANTALLA 3: CUENTA -->
+    <section id="tab-cuenta" class="tab-view">
+      <div class="card">
+        <h2>Tu cuenta</h2>
+        <div class="input-group">
+          <label>Nombre</label>
+          <input type="text" id="userName" value="Atleta PulseFit" />
+        </div>
+        <div class="input-group">
+          <label>Objetivo principal</label>
+          <select id="userGoal">
+            <option value="hipertrofia">Ganar músculo (Hipertrofia)</option>
+            <option value="definicion">Bajar grasa (Definición)</option>
+            <option value="fuerza">Fuerza máxima</option>
+          </select>
+        </div>
+        <button class="btn btn-secondary" id="btnGuardarPerfil">Guardar perfil</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- BANNER DE DATOS REALES DESDE SALUD (APPLE HEALTH / ATAJOS) -->
+  <div id="health-bridge">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <strong style="color:#22c55e; font-size:14px;">Datos de Salud recibidos</strong>
+      <button onclick="document.getElementById('health-bridge').style.display='none'" style="
+        background:none; border:none; color:#94a3b8; font-size:18px; cursor:pointer;
+      ">✕</button>
+    </div>
+    <div id="health-bridge-text" style="font-size:13px; line-height:1.4;"></div>
+  </div>
+
+  <!-- BARRA DE NAVEGACIÓN -->
+  <nav class="nav">
+    <button class="active" data-tab="entrenar">Entrenar</button>
+    <button data-tab="conectar">Conectar</button>
+    <button data-tab="cuenta">Cuenta</button>
+  </nav>
+
+  <script>
+    const routines = {
+      high: {
+        title: "Día Fuerte — Tren Superior / Fuerza",
+        color: "#22c55e",
+        items: [
+          { name: "Press de banca con barra", detail: "4 series × 6-8 reps • Descanso 2 min" },
+          { name: "Dominadas lastradas o jalón", detail: "4 series × 8-10 reps • Descanso 90 s" },
+          { name: "Press militar con mancuernas", detail: "3 series × 10 reps • Descanso 90 s" },
+          { name: "Remo con barra", detail: "3 series × 10 reps • Descanso 90 s" }
+        ]
+      },
+      mid: {
+        title: "Día Moderado — Hipertrofia Controlada",
+        color: "#eab308",
+        items: [
+          { name: "Press inclinado con mancuernas", detail: "3 series × 10-12 reps • RPE 7.5" },
+          { name: "Remo en polea baja", detail: "3 series × 12 reps • Descanso 75 s" },
+          { name: "Elevaciones laterales", detail: "3 series × 15 reps • Descanso 60 s" },
+          { name: "Core: Plancha abdominal", detail: "3 series × 45 s" }
+        ]
+      },
+      low: {
+        title: "Recuperación Activa — Día Ligero",
+        color: "#ef4444",
+        items: [
+          { name: "Caminata inclinada suave", detail: "25 min • Zona 2" },
+          { name: "Movilidad de cadera y hombros", detail: "15 min sin fatiga" },
+          { name: "Estiramientos estáticos", detail: "10 min al finalizar" }
+        ]
+      }
+    };
+
+    const recoverySlider = document.getElementById("recoverySlider");
+    const recoveryLabel = document.getElementById("recoveryLabel");
+    const statRecovery = document.getElementById("statRecovery");
+    const statFC = document.getElementById("statFC");
+    const statPeso = document.getElementById("statPeso");
+    const routineTitle = document.getElementById("routineTitle");
+    const workoutList = document.getElementById("workoutList");
+    const statusBadge = document.getElementById("statusBadge");
+
+    function renderWorkout(rec) {
+      statRecovery.textContent = rec + "%";
+      let plan;
+      if (rec >= 67) {
+        plan = routines.high;
+        recoveryLabel.textContent = `Verde (${rec}%) — Día óptimo para entrenar fuerte`;
+        recoveryLabel.style.color = plan.color;
+        statRecovery.style.color = plan.color;
+      } else if (rec >= 34) {
+        plan = routines.mid;
+        recoveryLabel.textContent = `Amarillo (${rec}%) — Entrena moderado y cuida el volumen`;
+        recoveryLabel.style.color = plan.color;
+        statRecovery.style.color = plan.color;
+      } else {
+        plan = routines.low;
+        recoveryLabel.textContent = `Rojo (${rec}%) — Prioriza descanso y movilidad`;
+        recoveryLabel.style.color = plan.color;
+        statRecovery.style.color = plan.color;
+      }
+
+      routineTitle.textContent = plan.title;
+      workoutList.innerHTML = plan.items.map(item => `
+        <div class="workout-item" style="border-left-color:${plan.color}">
+          <strong>${item.name}</strong>
+          <span>${item.detail}</span>
+        </div>
+      `).join("");
+    }
+
+    recoverySlider.addEventListener("input", (e) => {
+      renderWorkout(Number(e.target.value));
+    });
+
+    // Navegación por pestañas
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Guardar datos manuales
+    document.getElementById("btnGuardarDatos").addEventListener("click", () => {
+      const fcVal = Number(document.getElementById("inputFC").value);
+      const pesoVal = Number(document.getElementById("inputPeso").value);
+      const suenoVal = Number(document.getElementById("inputSueno").value);
+
+      if (fcVal) statFC.textContent = fcVal;
+      if (pesoVal) statPeso.textContent = pesoVal.toFixed(1);
+
+      let rec = Number(recoverySlider.value);
+      if (fcVal >= 75 || (suenoVal && suenoVal < 6)) rec = 30;
+      else if (fcVal && fcVal <= 60 && (!suenoVal || suenoVal >= 7)) rec = 85;
+      else if (fcVal || suenoVal) rec = 58;
+
+      recoverySlider.value = rec;
+      renderWorkout(rec);
+      statusBadge.textContent = "Manual";
+      alert("Rutina actualizada con tus datos.");
+    });
+
+    document.getElementById("btnGuardarPerfil").addEventListener("click", () => {
+      alert("Perfil guardado.");
+    });
+
+    // Lectura automática desde URL (Atajos de iPhone -> Apple Health)
+    (function leerDatosDeSalud() {
+      const params = new URLSearchParams(window.location.search);
+      const fc = params.get("fc");
+      const peso = params.get("peso");
+      const sueno = params.get("sueno");
+
+      if (!fc && !peso && !sueno) {
+        renderWorkout(Number(recoverySlider.value));
+        return;
+      }
+
+      statusBadge.textContent = "Salud Sync";
+      const lines = [];
+      const fcNum = Number(fc);
+      const pesoNum = Number(peso);
+      const suenoNum = Number(sueno);
+
+      if (fc) {
+        statFC.textContent = fc;
+        lines.push(`FC en reposo: <b>${fc} bpm</b>`);
+      }
+      if (peso) {
+        statPeso.textContent = isNaN(pesoNum) ? peso : pesoNum.toFixed(1);
+        lines.push(`Peso: <b>${peso} kg</b>`);
+      }
+      if (sueno) {
+        lines.push(`Sueño: <b>${sueno} h</b>`);
+      }
+
+      let recCalculada = 65;
+      let recomendacion = "Rutina sugerida: Día normal.";
+
+      if ((fcNum && fcNum >= 75) || (suenoNum && suenoNum < 6)) {
+        recCalculada = 28;
+        recomendacion = "Rutina sugerida: Día ligero (cardio suave o movilidad).";
+      } else if ((fcNum && fcNum <= 60) && (!suenoNum || suenoNum >= 7)) {
+        recCalculada = 86;
+        recomendacion = "Rutina sugerida: Día fuerte (sube peso e intensidad).";
+      }
+
+      recoverySlider.value = recCalculada;
+      renderWorkout(recCalculada);
+
+      const box = document.getElementById("health-bridge");
+      const text = document.getElementById("health-bridge-text");
+      text.innerHTML = lines.join(" &bull; ") + `<br><span style="color:#cbd5e1;">${recomendacion}</span>`;
+      box.style.display = "block";
+    })();
+  </script>
+</body>
+</html>
